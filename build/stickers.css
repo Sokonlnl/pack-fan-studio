@@ -1,0 +1,61 @@
+#stickerToggle{display:flex;align-items:center;justify-content:center;gap:5px;background:#ffffff17;border-radius:18px;width:auto;flex:none;height:30px;font:600 12px Arial;padding:0 11px}
+#stickerToggle:hover{background:#ffffff30}
+#stickerToggle[aria-expanded=true]{color:#171719;background:#fff}
+#stickerPanel{position:fixed;right:18px;top:75px;z-index:5;width:272px;max-height:calc(100dvh - 92px);overflow:auto;border:1px solid #ffffff26;border-radius:22px;padding:14px;box-sizing:border-box;box-shadow:0 18px 64px #0008;background:#141419f7;backdrop-filter:blur(24px);color:#f6f6f7;font:500 12px Arial,sans-serif;overscroll-behavior:contain;scrollbar-width:thin;color-scheme:dark;user-select:none}
+#stickerPanel :is(header,footer,.stickerRow){display:flex;align-items:center;gap:7px}
+#stickerPanel header{margin-bottom:12px}
+#stickerPanel strong{font:600 16px Arial;letter-spacing:-.45px;margin-right:auto}
+#stickerPanel button,#stickerLayers{background:#ffffff10;border-radius:16px;width:auto;height:30px;padding:0 12px;display:flex;align-items:center;justify-content:center;color:#eee;font:600 12px Arial}
+#stickerPanel button:hover{background:#ffffff25}
+#stickerPanel button:disabled{opacity:.4;cursor:default}
+#stickerPanel :is(#stickerUndo,#stickerDock){width:30px;padding:0}
+#stickerPanel.opposite{left:12px;right:auto;top:118px;max-height:calc(100dvh - 132px)}
+#stickerPanel #stickerDone{background:#f6f6f8;color:#18181c}
+#stickerTray{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#stickerTray button{position:relative;padding:2px;height:auto;aspect-ratio:1;min-width:0;width:100%;border-radius:12px;cursor:grab;touch-action:none}
+#stickerTray canvas{pointer-events:none;width:100%;height:auto;filter:drop-shadow(0 2px 2px #0006);transition:transform .16s}
+#stickerTray button:hover canvas{transform:scale(1.09) rotate(-5deg)}
+#stickerTray button[aria-pressed=true]{outline:1.5px solid #fff;outline-offset:-1px;background:#ffffff29}
+#stickerHint{color:#b8b8c4;line-height:16px;margin:10px 2px}
+#stickerEdit{border-top:1px solid #ffffff1a;padding-top:10px;margin-bottom:10px}
+#stickerLayers{min-width:0;flex:1;border:0;padding:0 7px;cursor:pointer;background:#2a2a31}
+#stickerHolo:before{content:"";width:12px;height:12px;border-radius:50%;margin-right:6px;background:linear-gradient(135deg,#d6aaff,#87effc,#ffefae,#ff91cc)}
+#stickerPanel #stickerHolo[aria-pressed=true]{background:linear-gradient(125deg,#b2bcff,#9ce9ff,#ffe4ec,#efbcff);color:#141420}
+#stickerHolo[aria-pressed=true]:before{background:none;content:"✓"}
+#stickerPanel label{display:grid;grid-template-columns:38px 1fr 36px;align-items:center;gap:7px;margin:5px 0;color:#ddd}
+#stickerPanel input{width:100%;height:23px;margin:0}
+#stickerPanel output{text-align:right;font-variant-numeric:tabular-nums}
+#stickerPanel :is(footer,.stickerRow) button:not(#stickerHolo){flex:1;white-space:nowrap}
+#stickerPanel footer{border-top:1px solid #ffffff1a;padding-top:10px}
+#stickerPanel #stickerSet{background:#e6e0ff;color:#1e1637}
+#stickerPanel #stickerDelete{color:#ffb5af}
+#stickerPanel #stickerClear{background:transparent}
+#stickerPlane{display:none}
+body.decorating #stickerPlane{display:block;position:fixed;inset:0;cursor:crosshair;touch-action:none;z-index:1}
+body.decorating #controls{opacity:0;pointer-events:none}
+body.decorating #pick{z-index:2}
+#stickerGhost{position:fixed;z-index:9;width:94px;transform:translate(-50%,-50%) rotate(-10deg);pointer-events:none;filter:drop-shadow(0 5px 8px #0006)}
+@media(min-width:1651px) and (max-width:1770px){#surface>input{width:58px}}
+@media(max-width:1040px){
+ #stickerToggle{width:30px;padding:0}#stickerToggle span{display:none}
+ #stickerPanel{top:118px;right:10px;max-height:calc(100dvh - 132px);width:238px;padding:12px}
+}
+@media(min-width:581px) and (max-width:710px){
+ #tools #surface{gap:6px;padding-left:10px}
+ #tools #surface>input{min-width:24px;width:0}
+}
+@media(max-width:760px),(max-height:530px){
+ #stickerPanel.opposite{left:50%;top:max(6px,env(safe-area-inset-top));bottom:auto;max-height:43dvh}
+ #stickerDock svg{transform:rotate(90deg)}
+ #stickerPanel{left:50%;top:auto;right:auto;bottom:max(6px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(96vw,480px);max-height:43dvh;overflow:auto;padding:9px 12px;border-radius:18px}
+ #stickerTray{display:flex;overflow-x:auto;scrollbar-width:thin;padding-bottom:3px}
+ #stickerTray button{min-width:50px;touch-action:pan-x}
+ #stickerPanel header{margin-bottom:6px}
+ #stickerPanel #stickerHint{margin:5px 0}
+ #stickerPanel footer,#stickerPanel #stickerEdit{padding-top:6px}
+ #stickerEdit:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;margin-bottom:2px}
+ #stickerPanel .stickerRow{grid-column:1/-1}
+ #stickerPanel label{margin:0;grid-template-columns:32px 1fr 30px;gap:3px}
+ body.decorating #pick{visibility:hidden}
+}
+@media(max-width:410px){#tools #surface{gap:3px;padding:0 4px 0 6px}#tools #surface label{font-size:11px}#tools #surface label[for=glints]{padding-left:4px}#tools #surface output{min-width:26px}}

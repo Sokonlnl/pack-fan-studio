@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+# The bundler matches exact patterns in the original embedded viewer.
+build/Charizard.html -text

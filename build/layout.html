@@ -1,0 +1,1267 @@
+<!doctype html><html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PACK.COM — Collector Series</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#000;overscroll-behavior:none;height:100%;overflow:hidden;font:500 13px Arial,sans-serif;color:#fafafa}
+body{display:grid;place-items:center}canvas{display:block;cursor:grab;touch-action:none;max-width:100%;max-height:100%}canvas:active{cursor:grabbing}
+#controls{display:flex;align-items:center;gap:8px;position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:50%;translate:-50%;opacity:0;transition:opacity .3s;background:#17191cbb;backdrop-filter:blur(14px);border-radius:28px;padding:6px;border:1px solid #ffffff2a}
+#controls.show,#controls:hover,#controls:focus-within{opacity:1}
+#saveAlpha{border-radius:18px;background:#ffffff17;font:600 12px Arial;white-space:nowrap;width:auto;padding:0 12px;gap:7px;display:flex;align-items:center;height:32px}
+#saveAlpha:before{content:"";width:14px;height:14px;border-radius:3px;background:conic-gradient(#eee 25%,#888 0 50%,#eee 0 75%,#888 0) 0 0/7px 7px}
+#saveAlpha:hover{background:#ffffff30}
+#saveAlpha:disabled{opacity:.55;cursor:progress}
+#uhd{width:42px;height:30px;flex:none;border-radius:16px;border:1px solid #ffffff52;font:bold 12px Arial}
+#uhd[aria-pressed=true]{background:#f3f3f5;color:#101013}
+#controls:has(#save:disabled){opacity:1}
+#controls:has(#save:disabled) #uhd{cursor:progress}
+#controls input[max="7000"]{min-width:28px}
+@media(max-width:790px){#controls{flex-wrap:wrap;justify-content:center;width:min(96vw,368px);border-radius:22px;gap:4px}#controls input[max="7000"]{width:min(28vw,98px)}#saveAlpha{padding:0 8px}}
+button{cursor:pointer;border:0;background:transparent;color:white;border-radius:50%;width:36px;height:36px;display:grid;place-items:center;padding:0}
+button:hover{background:#ffffff26}svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+input{width:min(30vw,180px);height:3px;accent-color:white;cursor:pointer}#message{position:fixed;top:50%;pointer-events:none;color:#aaa}
+#series{position:fixed;display:flex;top:max(18px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));padding:4px;border-radius:28px;border:1px solid #ffffff29;background:#16171ad9;backdrop-filter:blur(14px)}
+#series button{width:auto;min-width:94px;padding:0 15px;border-radius:22px;font:600 13px Arial,sans-serif;letter-spacing:-.15px;color:#c6c7cc;transition:background .15s,color .15s}
+#series button[aria-pressed=true]{background:#f3f3f5;color:#101013}
+#series button:focus-visible{outline:2px solid #74d3ff;outline-offset:2px}
+#original{position:fixed;inset:0;width:100%;height:100%;background:#000;border:none}
+#tools{position:fixed;display:flex;gap:8px;top:max(18px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));z-index:2}
+#tools #series{position:static}
+#sky{display:flex;align-items:center;padding:4px;background:#16171aed;border:1px solid #ffffff29;backdrop-filter:blur(14px);border-radius:28px}
+#sky button{font:600 13px Arial,sans-serif}
+#sky svg{width:15px;height:15px;color:#ccc}
+#backgrounds{display:flex;gap:8px;justify-content:center;width:140px;border-radius:20px}
+#sky canvas{cursor:pointer;width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 1px #ffffff38}
+#gallery{position:absolute;left:205px;top:54px;width:min(356px,94vw);padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;max-height:calc(100dvh - 104px);overflow:auto;background:#151519f7;border:1px solid #ffffff29;backdrop-filter:blur(18px);box-shadow:0 16px 44px #0007;border-radius:21px;z-index:2}
+#gallery[hidden]{display:none}
+#gallery strong{grid-column:1/-1;font-size:14px;margin:3px 5px 7px}
+#gallery button{border-radius:12px;width:100%;min-width:0;height:auto;gap:7px;padding:6px 6px 8px;font:500 12px Arial,sans-serif;color:#ccc}
+#gallery canvas{width:100%;height:auto;aspect-ratio:1.55;object-fit:cover;border-radius:8px;box-shadow:0 0 0 1px #ffffff25;cursor:pointer}
+#gallery button[aria-pressed=true]{background:#ffffff1a;color:#fff}
+#gallery button[aria-pressed=true] canvas{outline:2px solid #fff;outline-offset:1px}
+#gallery button:nth-of-type(16) canvas{object-position:center bottom}
+#gallery button:nth-of-type(19) canvas{object-position:center top}
+#gallery .optics canvas{object-fit:fill}
+body:not(.optics) .opticsOnly{display:none}
+body:not(.spectrum) .spectrumOnly{display:none}
+#surface{position:relative;display:flex;align-items:center;gap:10px;background:#16171ad9;border:1px solid #ffffff29;border-radius:28px;backdrop-filter:blur(14px);font-weight:600;padding:0 6px 0 15px;height:46px;color:#ddd}
+:is(#surface,#perspectiveTools) input{appearance:none;background:transparent;width:92px;height:32px;touch-action:none;margin:0}
+:is(#surface,#perspectiveTools) input::-webkit-slider-runnable-track{background:linear-gradient(to right,#f6f6f8 var(--v),#505157 var(--v));border-radius:4px;height:4px}
+:is(#surface,#perspectiveTools) input::-webkit-slider-thumb{appearance:none;height:14px;width:14px;background:#fff;border-radius:50%;margin-top:-5px;box-shadow:0 1px 4px #0008}
+:is(#surface,#perspectiveTools) input::-moz-range-track{background:#505157;border-radius:4px;height:4px}
+:is(#surface,#perspectiveTools) input::-moz-range-progress{background:white;height:4px}
+#surface label[for=glints]{border-left:1px solid #ffffff30;padding-left:14px}
+#surface output{min-width:36px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+#lensToggle{display:flex;align-items:center;justify-content:center;gap:4px;border-radius:18px;background:#ffffff14;font:600 12px Arial,sans-serif;width:54px;height:30px;flex:none}
+#lensToggle:hover,#lensToggle[aria-expanded=true]{background:#ffffff30}
+#lensToggle svg{width:13px;height:13px}
+#lensToggle[aria-expanded=true] svg{transform:rotate(180deg)}
+#lensPanel{position:absolute;right:0;top:calc(100% + 8px);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 14px;background:#151519fa;border:1px solid #ffffff29;border-radius:19px;padding:12px 16px;box-shadow:0 12px 34px #0006;width:min(306px,92vw)}
+#lensPanel[hidden]{display:none}
+#lensPanel{max-height:calc(100dvh - 132px);overflow-y:auto}
+#mapTools{grid-column:1/-1;display:grid;grid-template-columns:48px 1fr 34px;gap:5px 10px;align-items:center;border-top:1px solid #ffffff24;margin-top:4px;padding:13px 0 3px}
+#mapTools canvas{width:48px;height:53px;grid-row:1/3;border-radius:8px;border:1px solid #ffffff30;filter:brightness(2);cursor:default}
+#mapTools label{grid-column:2/-1;font-size:12px}
+#mapTools select,#loadMap{border:1px solid #ffffff21;border-radius:9px;height:31px;background:#29292f;color:white;font:500 12px Arial}
+#mapTools select{min-width:0;width:100%;padding:0 5px;cursor:pointer}
+#loadMap{width:34px}
+#loadMap:hover{background:#414148}
+#mapError{grid-column:1/-1;color:#ffb6a1;font-size:12px}
+#mapError:empty{display:none}
+#surface #lensPanel input{width:100%;min-width:0}
+#tools button:focus-visible{outline:2px solid #74d3ff}
+#pick{display:none;position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:4px;border:1px solid #ffffff29;background:#16171add;backdrop-filter:blur(14px);border-radius:25px;align-items:center;gap:5px}
+body.single #pick{display:flex}
+#pick select{background:transparent;color:#eee;color-scheme:dark;cursor:pointer;max-width:54vw;width:186px;outline-offset:4px;border:0;text-align:center;font:600 13px Arial,sans-serif}
+#pick option{color:#fafafa;background:#17181b}
+#pick button{background:#ffffff0e}
+#pick button:hover{background:#ffffff28}
+#prints{display:flex;align-items:center;gap:2px;padding-right:6px;border-right:1px solid #ffffff28}
+#prints button{font:600 12px Arial,sans-serif;color:#bbb;border-radius:16px;width:auto;height:32px;padding:0 11px}
+#prints button[aria-pressed=true]{background:#ffffff28;color:white}
+body.single :is(#view,#controls,#message){display:none}
+#lampToggle{display:none}
+.overhead #lampToggle{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;width:74px;height:30px;background:#ffffff16;color:#fff;border-radius:18px;font:600 12px Arial}
+#lampToggle:hover,#lampToggle[aria-expanded=true]{background:#ffffff35}
+#lampPanel{position:absolute;left:0;top:calc(100% + 8px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px 10px;align-items:center;width:min(292px,92vw);background:#141519fa;border:1px solid #ffffff29;border-radius:20px;padding:14px 16px;box-shadow:0 16px 44px #0008;max-height:calc(100dvh - 134px);overflow:auto}
+#lampPanel[hidden]{display:none}
+#fanLights{display:none}
+body.fan #fanLights{display:flex;grid-column:1/-1;background:#08090c;padding:3px;border-radius:16px;margin-bottom:5px}
+#fanLights button{flex:1;width:auto;height:28px;border-radius:14px;font:600 12px Arial;color:#bbb}
+#fanLights button[aria-pressed=true]{background:#f4f4f5;color:#151519}
+body.fan #lampPanel:has(#classicLight[aria-pressed=true])>:not(#fanLights){display:none}
+body.fan #lampPad:before{width:46px;height:90px;transform:translate(-50%,-50%) skewX(-20deg) rotate(44deg)}
+#lampPanel header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+#lampReset{background:#ffffff10;border-radius:12px;font:500 12px Arial;width:auto;padding:0 11px;height:25px;color:#ddd}
+#lampReset:hover{background:#ffffff25}
+#lampPad{grid-column:1/-1;position:relative;height:160px;border:1px solid #ffffff28;overflow:hidden;border-radius:13px;cursor:crosshair;touch-action:none;margin-bottom:4px;outline-offset:2px;background:radial-gradient(circle at var(--x) var(--y),#ffffff3d,transparent var(--size)),linear-gradient(90deg,transparent 49.75%,#ffffff20 50%,transparent 50.25%),linear-gradient(transparent 49.6%,#ffffff20 50%,transparent 50.4%),#08090c}
+#lampPad:before{content:"";position:absolute;left:50%;top:50%;width:64px;height:110px;border:1px solid #ffffff4d;border-radius:5px;transform:translate(-50%,-50%) rotate(29deg)}
+#lampPad:after{content:"";position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);height:13px;width:13px;background:white;border:2px solid #fff;border-radius:50%;box-shadow:0 0 10px #fff9,0 0 23px #fff7;cursor:grab}
+#lampPad:active:after{cursor:grabbing}
+#surface #lampPanel input{width:100%;min-width:0}
+@media(min-width:1511px){#lampPanel{left:-218px}}
+@media(min-width:581px) and (max-width:640px){
+ .overhead #surface{width:calc(100vw - 36px)}
+ .overhead #surface>input{min-width:35px;flex:1}
+}
+@media(max-width:1510px){.overhead #surface{position:absolute;top:52px;left:0;height:38px}.overhead #gallery{top:96px;left:0}}
+@media(min-width:1411px){#gallery{left:329px}}
+@media(max-width:1410px){
+ #surface{position:absolute;top:52px;left:0;height:38px}
+ #gallery{top:96px;left:0;max-height:calc(100dvh - 130px)}
+}
+@media(max-width:580px){
+ #tools{left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));gap:5px;width:min(96vw,480px)}
+ #series{flex:1}
+ #series button{min-width:0;flex:auto;padding:0 4px;font-size:12px;white-space:nowrap}
+ #sky{padding:4px 2px}
+ #sky>button:not(#backgrounds){width:28px}
+ #backgrounds{width:109px;gap:5px;font-size:12px}
+ #sky canvas{width:20px;height:20px}
+ #gallery{left:50%;transform:translateX(-50%)}
+ #surface{width:100%;gap:5px;padding:0 5px 0 9px;font-size:12px}
+ #lensToggle{width:32px;height:28px}
+ #lensToggle svg{display:none}
+ .overhead #lampToggle{width:28px;height:28px}
+ #lampToggle span{display:none}
+ #surface>input{min-width:20px}
+ .overhead #gallery{left:50%}
+ #lensPanel{width:100%}
+ #surface input{flex:1;min-width:0}
+ #surface label[for=glints]{padding-left:7px}
+ #surface output{min-width:31px;font-size:11px}
+ #original{top:calc(94px + max(10px,env(safe-area-inset-top)));height:calc(100% - 94px - max(10px,env(safe-area-inset-top)))}
+ #controls{flex-wrap:wrap;justify-content:center;width:min(96vw,350px);border-radius:22px}
+ #prints{justify-content:center;width:100%;border:0;padding:0}
+}
+@media(min-width:581px) and (max-width:718px){
+ #series button{min-width:0;padding:0 9px}
+ #backgrounds{width:105px}
+}
+@media(max-width:580px){
+ #sky>button:not(#backgrounds),#skyName{display:none}
+ #backgrounds{width:47px}
+ #series button{font-size:11px;padding:0 2px}
+}
+@media(max-width:370px){#series button{font-size:10px;white-space:normal}}
+body.detail #lampPad:before{width:80%;height:80%;transform:translate(-50%,-50%)}
+body:not(.detail) #prints #art{display:none}
+body.detail #tools{transition:opacity .3s}
+body.grip #tools{transition:opacity .3s}
+body.grip #lampPad:before{transform:translate(-50%,-50%) rotate(-18deg)}
+body:not(.grip) .gripOnly{display:none}
+body.grip:has(#controls:not(.show)) #tools:not(:hover,:focus-within,:has([aria-expanded=true])){opacity:0}
+body.grip #prints{display:none}
+#heldPrint{display:none;color:#fafafa;background:#29292f;border:1px solid #ffffff26;outline-offset:3px;color-scheme:dark;font:600 13px Arial;border-radius:20px;padding:7px 10px}
+body.grip #heldPrint{display:block}
+@media(max-width:820px){
+ #tools #series button{min-width:0;padding:0 6px;font-size:12px}
+ #sky>button:not(#backgrounds),#skyName{display:none}
+ #backgrounds{width:47px}
+}
+@media(max-width:580px){
+ #tools #series button{padding:0 3px;font-size:11px;white-space:normal}
+ body.grip #heldPrint{width:90%}
+}
+body.detail:has(#controls:not(.show)) #tools:not(:hover,:focus-within,:has([aria-expanded=true])){opacity:0}
+#perspectiveTools{display:none}
+body.detail #perspectiveTools{display:flex;align-items:center;gap:10px;padding:0 12px 0 4px;border-right:1px solid #ffffff28;font-weight:600;color:#ddd}
+#perspectiveTools output{width:36px;font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:1010px){
+ body.detail #controls{flex-wrap:wrap;justify-content:center;width:min(96vw,350px);border-radius:22px;gap:3px 8px}
+ body.detail #prints,body.detail #perspectiveTools{width:100%;justify-content:center;border:0;padding:0}
+ body.detail #perspectiveTools input{width:min(40vw,145px)}
+}
+body.stack #lampPad:before{transform:translate(-50%,-50%) skewX(31deg) rotate(7deg);width:82px;height:76px}
+body.stack #perspectiveTools{display:flex;align-items:center;gap:9px;padding:0 10px;border-right:1px solid #ffffff28;font-weight:600;color:#ddd}
+@media(max-width:930px){
+ #tools #series button{min-width:0;padding:0 7px}
+ body.stack #controls{flex-wrap:wrap;justify-content:center;width:min(96vw,350px);border-radius:22px;gap:3px 8px}
+ body.stack #perspectiveTools{width:100%;justify-content:center;border:none;padding:0}
+ body.stack #heldPrint{width:88%}
+ body.stack #perspectiveTools input{width:min(40vw,145px)}
+}
+@media(min-width:821px) and (max-width:930px){
+ #backgrounds{width:110px}
+}
+@media(max-width:610px){
+ #tools #series button{padding:0 3px;font-size:11px;white-space:normal}
+}
+@media(max-width:460px){
+ #tools #series{display:grid;grid-template-columns:repeat(3,1fr);border-radius:18px}
+ #tools #series button{width:100%;height:26px}
+ #tools #sky{align-self:center}
+ #tools #surface{top:65px}
+ #tools #gallery{top:108px}
+}
+body.metal #lampPad:before{transform:translate(-50%,-50%) rotate(5deg)}
+body:not(.metal) .metalOnly{display:none}
+body.metal #lensPanel{width:min(346px,92vw)}
+#metalStyles{display:none}
+body.metal #metalStyles{display:flex;gap:2px;align-items:center}
+#metalStyles button{display:flex;justify-content:center;gap:6px;width:auto;height:34px;padding:0 11px;border-radius:18px;font:600 12px Arial;color:#cbccd2}
+#metalStyles svg{height:20px;width:15px;stroke-width:1.35}
+#metalStyles button[aria-pressed=true]{color:#101013;background:#f3f3f5}
+@media(max-width:1040px){
+ body.metal #controls{flex-wrap:wrap;justify-content:center;width:min(96vw,520px);border-radius:22px;gap:5px}
+ body.metal #heldPrint{min-width:0;flex:1}
+ body.metal #controls input[max="7000"]{flex:1;min-width:40px}
+}
+@media(max-width:525px){
+ body.metal #controls{width:min(96vw,364px)}
+ body.metal #heldPrint{flex-basis:100%}
+ body.metal #metalStyles{width:100%}
+ #metalStyles button{flex:1;padding:0 4px}
+ body.metal #saveAlpha{padding:0 7px}
+}
+@media(max-width:1650px){
+ .overhead #surface,#surface{position:absolute;top:52px;left:0;height:38px}
+ .overhead #gallery,#gallery{top:96px;left:0}
+}
+@media(max-width:1050px){
+ #tools #series button{min-width:0;padding:0 6px;font-size:12px}
+}
+@media(max-width:840px){
+ #sky>button:not(#backgrounds),#skyName{display:none}
+ #backgrounds{width:47px}
+}
+@media(max-width:710px){
+ #tools{width:min(96vw,570px);left:50%;transform:translateX(-50%);gap:5px}
+ #tools #series{display:grid;flex:1;grid-template-columns:repeat(4,1fr);border-radius:18px}
+ #tools #series button{width:100%;padding:0 2px;height:26px;font-size:11px;white-space:normal}
+ #tools #sky{align-self:center}
+ #tools #surface{top:66px;width:100%}
+ #tools #surface>input{min-width:16px;flex:1}
+ #tools #gallery{top:108px;left:50%;transform:translateX(-50%)}
+}
+__STICKER_CSS__
+#noFrame,#packPrint,#packFlip,body.booster #heldPrint,body.bare .metalOnly{display:none}
+body.booster :is(#noFrame,#packFlip){display:flex;justify-content:center;align-items:center}
+body.booster #noFrame{display:flex;white-space:nowrap}
+body.booster #packPrint{display:block;min-width:0;background:#29292f;color:white;color-scheme:dark;border:1px solid #fff3;padding:7px 10px;border-radius:18px;font:600 12px Arial}
+body.booster #packFlip{width:32px;flex:none}
+@media(min-width:1051px) and (max-width:1200px){#tools #series button{min-width:0;padding:0 12px}}
+@media(min-width:1651px) and (max-width:1850px){#tools #series button{min-width:0;padding:0 12px}}
+@media(max-width:1150px){
+ body.booster #controls{flex-wrap:wrap;justify-content:center;width:min(96vw,555px);border-radius:22px;gap:5px}
+ body.booster #controls input[max="7000"]{flex:1;min-width:34px}
+}
+@media(max-width:580px){
+ body.booster #controls{width:min(96vw,360px)}
+ body.booster #metalStyles{width:100%}
+ body.booster #metalStyles button{padding:0 5px;flex:1;gap:3px}
+ body.booster #packPrint{flex:1}
+}
+</style>
+<canvas id="view" aria-label="Pack.com card fan. Drag to rotate, press Space to pause or R to reset."></canvas>
+<div id="message" role="status">Loading cards…</div>
+<iframe id="original" title="Charizard • Base Set 004" sandbox="allow-scripts allow-downloads" hidden></iframe>
+<div id="tools">
+<div id="series" role="group" aria-label="Scene">
+<button type="button" aria-pressed="false" aria-keyshortcuts="1" title="Card fan (1)">Fan</button>
+<button type="button" aria-pressed="true" aria-keyshortcuts="2" title="Single card in a slab (2)">Slab</button>
+<button type="button" aria-pressed="false" aria-keyshortcuts="3" title="Adjustable white light (3)">Top Light</button>
+<button type="button" aria-pressed="false" aria-keyshortcuts="4" title="Cards around the frame (4)">Close-up</button>
+<button type="button" aria-pressed="false" aria-keyshortcuts="5" title="Card in hand (5)">In Hand</button>
+<button type="button" aria-pressed="false" aria-keyshortcuts="6" title="Stack of slabs (6)">Stack</button>
+<button type="button" aria-pressed="false" aria-keyshortcuts="7" title="Liquid metal case (7)">Liquid Metal</button>
+<button type="button" aria-pressed="false" aria-keyshortcuts="8" title="Foil booster pack (8)">Booster</button>
+</div>
+<div id="sky" role="group" aria-label="Background">
+<button id="skyPrev" title="Previous background" aria-label="Previous background"><svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6"/></svg></button>
+<button id="backgrounds" title="Choose background" aria-controls="gallery" aria-expanded="false"><canvas id="chip" width="64" height="64" aria-hidden="true"></canvas><span id="skyName">Space</span><svg viewBox="0 0 20 20"><path d="M5 8l5 5 5-5"/></svg></button>
+<button id="skyNext" title="Next background" aria-label="Next background"><svg viewBox="0 0 20 20"><path d="M8 4l6 6-6 6"/></svg></button>
+</div>
+<div id="gallery" role="group" aria-label="Backgrounds" hidden><strong>Background</strong></div>
+<div id="surface">
+<button id="lampToggle" aria-label="Light" title="Adjust lighting" aria-controls="lampPanel" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>Light</span></button>
+<section id="lampPanel" aria-label="Lighting settings" hidden>
+<div id="fanLights" role="group" aria-label="Fan lighting">
+<button id="classicLight" aria-pressed="false">Original</button>
+<button id="dayLight" aria-pressed="true">Daylight</button>
+</div>
+<header>Light position<button id="lampReset">Reset</button></header>
+<div id="lampPad" tabindex="0" role="group" aria-label="Light position. Drag the point or use the arrow keys." title="Drag the point or use the arrow keys"></div>
+<label for="power">Brightness</label>
+<input type="range" id="power" min="0" max="100" value="70">
+<output for="power" id="powerText"></output>
+<label for="cone">Beam width</label>
+<input type="range" id="cone" min="0" max="100" value="54">
+<output for="cone" id="coneText"></output>
+<label for="distance">Distance</label>
+<input type="range" id="distance" min="0" max="100" value="40">
+<output for="distance" id="distanceText"></output>
+<label class="gripOnly" for="edgePower">Rim light</label>
+<input class="gripOnly" type="range" id="edgePower" min="0" max="100" value="78">
+<output class="gripOnly" for="edgePower" id="edgePowerText"></output>
+<small class="gripOnly" style="grid-column:1/-1;color:#bbb;text-align:center">Shift-drag to move the light</small>
+</section>
+<label for="wear">Wear</label>
+<input id="wear" type="range" min="0" max="100" step="1" value="20" style="--v:20%" aria-label="Slab wear">
+<output for="wear" id="wearText">20%</output>
+<label for="glints">Highlights</label>
+<input id="glints" type="range" min="0" max="100" step="1" value="70" style="--v:70%" aria-label="Plastic highlights">
+<output for="glints" id="glintsText">70%</output>
+<button id="lensToggle" aria-controls="lensPanel" aria-expanded="false" aria-label="FX — Sparkles, bloom, vignette and roughness" title="Effects and roughness map">FX<svg viewBox="0 0 20 20"><path d="M5 8l5 5 5-5"/></svg></button>
+<div id="lensPanel" role="group" aria-label="Effects" hidden>
+<label class="metalOnly" for="metalScratches">Metal scratches</label>
+<input class="metalOnly" type="range" id="metalScratches" min="0" max="100" value="58" style="--v:58%">
+<output class="metalOnly" for="metalScratches" id="metalScratchesText">58%</output>
+<label class="spectrumOnly" for="spectrumGlow">Background glow</label>
+<input class="spectrumOnly" type="range" id="spectrumGlow" min="0" max="100" value="75" style="--v:75%">
+<output class="spectrumOnly" for="spectrumGlow" id="spectrumGlowText">75%</output>
+<label class="opticsOnly" for="lensGlow">Background flares</label>
+<input class="opticsOnly" type="range" id="lensGlow" min="0" max="100" value="70" style="--v:70%">
+<output class="opticsOnly" for="lensGlow" id="lensGlowText">70%</output>
+<label class="opticsOnly" for="frontGlow">Foreground flares</label>
+<input class="opticsOnly" type="range" id="frontGlow" min="0" max="100" value="55" style="--v:55%">
+<output class="opticsOnly" for="frontGlow" id="frontGlowText">55%</output>
+<label for="sparkles">Sparkles</label>
+<input id="sparkles" type="range" min="0" max="100" step="1" value="65" style="--v:65%">
+<output for="sparkles" id="sparklesText">65%</output>
+<label for="prism">Dispersion</label>
+<input id="prism" type="range" min="0" max="100" step="1" value="82" style="--v:82%" title="Rainbow highlights along the slab edges">
+<output for="prism" id="prismText">82%</output>
+<label for="bloom">Bloom</label>
+<input id="bloom" type="range" min="0" max="100" step="1" value="72" style="--v:72%">
+<output for="bloom" id="bloomText">72%</output>
+<label for="bloomRadius">Radius</label>
+<input id="bloomRadius" aria-label="Bloom radius" type="range" min="0" max="100" step="1" value="58" style="--v:58%">
+<output for="bloomRadius" id="bloomRadiusText">58%</output>
+<label for="vignette">Vignette</label>
+<input id="vignette" type="range" min="0" max="100" step="1" value="44" style="--v:44%">
+<output for="vignette" id="vignetteText">44%</output>
+<div id="mapTools">
+<canvas id="mapPreview" width="96" height="106" aria-hidden="true"></canvas>
+<label for="mapChoice">Roughness map</label>
+<select id="mapChoice" title="Adjust the intensity with the wear slider">
+<option value="case">Scratches</option>
+<option value="reference">Reference</option>
+<option value="off">None</option>
+</select>
+<button type="button" id="loadMap" title="Upload a roughness map" aria-label="Upload a roughness map"><svg viewBox="0 0 20 20"><path d="M10 13V3m-5 5 5-5 5 5M3 13v4h14v-4"/></svg></button>
+<input type="file" hidden id="mapFile" accept="image/png,image/jpeg,image/webp">
+<span id="mapError" role="status"></span>
+</div>
+</div>
+__STICKER_UI__
+</div>
+</div>
+<div id="pick" role="group" aria-label="Card in slab">
+<button id="previous" aria-label="Previous card"><svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6"/></svg></button>
+<select aria-label="Choose card" id="insert" disabled></select>
+<button id="next" aria-label="Next card"><svg viewBox="0 0 20 20"><path d="M8 4l6 6-6 6"/></svg></button>
+</div>
+<div id="controls" role="toolbar">
+<div id="metalStyles" role="group" aria-label="Case style">
+<button type="button" aria-pressed="false" id="noFrame">No frame</button>
+<button type="button" aria-pressed="true"><svg viewBox="0 0 16 22" aria-hidden="true"><path d="M2 5Q1 0 7 2L13 3Q16 4 14 8V17Q15 21 10 20H4Q0 20 2 15Z M2 7Q7 9 14 6Q9 10 5 8 M2 15Q9 18 14 15M4 20L9 16.5L12 20"/></svg>Loops</button>
+<button type="button" aria-pressed="false"><svg viewBox="0 0 16 22" aria-hidden="true"><path d="M5 2H2V5M11 2H14V5M2 17V20H5M11 20H14V17M2 2L4 7L11 6L14 2M11 6L14 8M4 7L6 16L2 20M6 16L14 20"/></svg>Frame</button>
+<button type="button" aria-pressed="false"><svg viewBox="0 0 16 22" aria-hidden="true"><path stroke-width="2.3" d="M2 4Q2 1 8 2.4T14 5Q13 8 14 11T14 18Q14 21 9 20T2 19Q1 18 2 14T2 7Z M9 2.6L9 5M14 12L12 14M2 7L4 9"/></svg>Wave</button>
+</div>
+<select id="heldPrint" aria-label="Card in hand"></select>
+<select id="packPrint" aria-label="Booster design"><option value="1">Silver</option><option value="0">Phantom Forces</option></select>
+<button id="packFlip" aria-label="Flip pack" title="Flip pack"><svg viewBox="0 0 24 24"><path d="M4 13V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7M8 11l-5 3 5 3M3 14q5 8 16 4l2-2"/></svg></button>
+<div id="prints" role="group" aria-label="Card set">
+<button type="button" aria-pressed="false">Pack.com</button>
+<button type="button" aria-pressed="true">Pokémon</button>
+<button type="button" id="art" aria-pressed="false" title="Full-frame Pokémon artwork">Art</button>
+</div>
+<div id="perspectiveTools" title="Scene perspective. Double-click to reset.">
+<label for="perspective">Perspective</label>
+<input type="range" id="perspective" min="0" max="100" value="50" style="--v:50%" aria-label="Scene perspective">
+<output for="perspective" id="perspectiveText">50%</output>
+</div>
+<button id="toggle" title="Play or pause (Space)" aria-label="Play or pause"><svg viewBox="0 0 20 20"><path id="icon" fill="currentColor" stroke="none"/></svg></button>
+<input type="range" min="0" max="7000" step="1" value="0" aria-label="Timeline">
+<button id="reset" title="Reset view (R)" aria-label="Reset view"><svg viewBox="0 0 20 20"><path d="M3 8a7 7 0 1 1 1.5 6M3 3v5h5"/></svg></button>
+<button id="uhd" aria-pressed="false" title="Export a 4K PNG · 3840 px on the long edge">4K</button>
+<button id="save" title="Save PNG (S)" aria-label="Save PNG"><svg viewBox="0 0 20 20"><path d="M10 2v11M6 9l4 4 4-4M3 13v4h14v-4"/></svg></button>
+<button id="saveAlpha" title="Save a transparent PNG (Shift + S)" aria-label="Save a transparent PNG" aria-keyshortcuts="Shift+S" disabled>Transparent PNG</button>
+</div>
+<script>
+'use strict'
+const $=s=>document.querySelector(s),c=$('#view'),ui=$('#controls'),seek=$('#controls input[max="7000"]')
+const perspective=$('#perspective')
+const sets=[
+ {name:'Pack.com',count:6,tile:(j,base)=>(j-base+19)%6},
+ {name:'Pokémon',count:10,tile:(j,base)=>(base-j+10)%10}
+]
+const choices=document.querySelectorAll('#prints button')
+const scenes=document.querySelectorAll('#series button'),original=$('#original')
+let single=true,sceneIndex=2
+const views=[{time:0,yaw:0,mag:1,sky:1,print:1},{time:0,yaw:0,mag:1,sky:0,print:2},{time:0,yaw:0,mag:1,sky:15,print:1},{time:0,yaw:0,mag:1,sky:16,print:1}]
+const lightSettings=[{x:45,y:16,values:[70,54,40]},{x:50,y:50,values:[78,78,40]},{x:61,y:29,values:[71,60,40]},{x:43,y:22,values:[65,70,40]}]
+const metalView=views.length
+views.push({time:0,yaw:0,mag:1,sky:0,print:1,card:'1'})
+lightSettings.push({x:39,y:24,values:[74,74,40]})
+const packView=views.length
+views.push({time:0,yaw:-.13,mag:1,sky:0,print:1})
+lightSettings.push({x:42,y:33,values:[71,78,41]})
+const fanView=views.length
+const viewIndex=i=>i===0?fanView:Math.max(0,i-2)
+lightSettings.push({x:68,y:18,values:[66,62,40]})
+const names=['Charizard · Base Set',...__NAMES__],picker=$('#insert')
+const heldPrint=$('#heldPrint')
+const metalButtons=document.querySelectorAll('#metalStyles button:not(#noFrame)')
+const packPrint=$('#packPrint')
+let metalStyle=0,caseStyle=0,packStyle=-1
+function setFrame(index){
+ metalStyle=index
+ if(sceneIndex===7)packStyle=index
+ else caseStyle=index
+ document.body.classList.toggle('bare',index===-1)
+ $('#noFrame').setAttribute('aria-pressed',String(index===-1))
+ metalButtons.forEach((item,i)=>item.setAttribute('aria-pressed',String(index===i)))
+ dirty=true
+}
+$('#noFrame').onclick=()=>{setFrame(-1);show()}
+$('#packFlip').onclick=()=>{yaw+=Math.PI;dirty=true;show()}
+packPrint.onchange=()=>{dirty=true;show()}
+metalButtons.forEach((button,index)=>button.onclick=()=>{
+ setFrame(index);show()
+})
+names.slice(1).forEach((name,i)=>heldPrint.add(new Option(name,String(i))))
+heldPrint.value='8'
+heldPrint.onchange=()=>{selectSet(+heldPrint.value>=10?0:1);show()}
+let viewerReady=false,resources,serial=0
+const gallery=$('#gallery'),trigger=$('#backgrounds')
+const orbits=['Space','Space II','Space III','Space IV']
+const backgrounds=['Black',...orbits,'Prism','Cobalt','Eclipse','Porcelain','Aurora','Ruby','Opal','Center Glow','Lower Glow','Curve','Carmine','Spectrum','Studio','Graphite']
+const firstLens=backgrounds.length,lensGlow=$('#lensGlow')
+const frontGlow=$('#frontGlow')
+backgrounds.push('Lens','Flash','Sparks','Halo')
+views[metalView].sky=firstLens
+views[packView].sky=firstLens
+const studioIndex=backgrounds.indexOf('Studio')
+views.push({time:0,yaw:0,mag:1,sky:studioIndex,print:1})
+const spectrumGlow=$('#spectrumGlow'),spectrumIndex=backgrounds.indexOf('Spectrum')
+function spectrumPower(){return skyMode===spectrumIndex?spectrumGlow.valueAsNumber/75:0}
+spectrumGlow.oninput=()=>{
+ displayValues(spectrumGlow)
+ dirty=true
+ if(viewerReady)original.contentWindow.postMessage({type:'pack-spectrum',power:spectrumPower()},'*')
+}
+// All orbit palettes share the full-resolution source and projection.
+function skySettings(index){
+ const mode=index===0?0:Math.max(1,index-orbits.length+1)
+ return {mode,studioMode:mode>=2?mode:0,orbitPalette:mode===1?index-1:0}
+}
+let skyMode=backgrounds.indexOf('Space'),skyTicket=0
+const proofs=backgrounds.map((name,n)=>{
+ const button=document.createElement('button'),preview=document.createElement('canvas')
+ preview.width=preview.height=288
+ preview.setAttribute('aria-hidden','true')
+ if(n>=firstLens)button.classList.add('optics')
+ button.append(preview,name)
+ button.onclick=()=>{selectSky(n);toggleGallery(false);trigger.focus()}
+ gallery.append(button)
+ return preview
+})
+function toggleGallery(open){
+ if(open)openLamp(false)
+ gallery.hidden=!open
+ trigger.setAttribute('aria-expanded',String(open))
+ if(open)proofs[skyMode].parentElement.focus()
+}
+trigger.onclick=()=>toggleGallery(gallery.hidden)
+$('#skyPrev').onclick=()=>selectSky((skyMode+backgrounds.length-1)%backgrounds.length)
+$('#skyNext').onclick=()=>selectSky((skyMode+1)%backgrounds.length)
+document.addEventListener('pointerdown',e=>{
+ if(!e.target.closest('#gallery,#backgrounds'))toggleGallery(false)
+})
+window.addEventListener('blur',()=>toggleGallery(false))
+document.addEventListener('keydown',e=>{
+ if(!gallery.hidden&&e.key==='Escape'){toggleGallery(false);trigger.focus()}
+})
+const wear=$('#wear'),glints=$('#glints'),sparkles=$('#sparkles'),prismControl=$('#prism')
+const metalScratches=$('#metalScratches')
+metalScratches.oninput=()=>{displayValues(metalScratches);dirty=true}
+const bloom=$('#bloom'),bloomRadius=$('#bloomRadius'),vignette=$('#vignette'),lensToggle=$('#lensToggle'),lensPanel=$('#lensPanel')
+function openLens(open){
+ if(open)openLamp(false)
+ lensPanel.hidden=!open
+ lensToggle.setAttribute('aria-expanded',String(open))
+ if(open)toggleGallery(false)
+}
+lensToggle.onclick=()=>openLens(lensPanel.hidden)
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#lensToggle,#lensPanel'))openLens(false)})
+window.addEventListener('blur',()=>openLens(false))
+document.addEventListener('keydown',e=>{
+ if(!lensPanel.hidden&&e.key==='Escape'){openLens(false);lensToggle.focus()}
+})
+function displayValues(...controls){
+ for(const control of controls){
+  const value=control.value+'%'
+  $('#'+control.id+'Text').value=value
+  control.style.setProperty('--v',value)
+  control.setAttribute('aria-valuetext',value)
+ }
+}
+function updateLens(){
+ displayValues(bloom,bloomRadius,vignette,lensGlow,frontGlow)
+ if(viewerReady)original.contentWindow.postMessage({type:'pack-lens',frontGain:frontGlow.valueAsNumber/55,lensGain:lensGlow.valueAsNumber/70,bloom:bloom.valueAsNumber/100,radius:bloomRadius.valueAsNumber/100,vignette:vignette.valueAsNumber/100},'*')
+ dirty=true
+}
+frontGlow.oninput=lensGlow.oninput=bloom.oninput=bloomRadius.oninput=vignette.oninput=updateLens
+function updateWear(){
+ displayValues(wear,glints,sparkles,prismControl)
+ if(viewerReady)original.contentWindow.postMessage({type:'pack-wear',level:wear.valueAsNumber/100,glints:glints.valueAsNumber/100,sparkles:sparkles.valueAsNumber/100,prism:prismControl.valueAsNumber/100},'*')
+ dirty=true
+}
+wear.oninput=glints.oninput=sparkles.oninput=prismControl.oninput=updateWear
+const mapChoice=$('#mapChoice'),mapFile=$('#mapFile'),mapPreview=$('#mapPreview')
+const maps={case:loadAtlas('__ROUGHNESS__'),reference:loadAtlas('__REFERENCE__')}
+let roughTexture,mapRevision=0
+async function applyMap(){
+ const version=++mapRevision
+ const choice=mapChoice.value
+ const image=await maps[choice]
+ if(version!==mapRevision)return
+ mapPreview.style.visibility=image?'visible':'hidden'
+ if(image){
+   const ctx=mapPreview.getContext('2d')
+   ctx.fillStyle='#080808'
+   ctx.fillRect(0,0,96,106)
+   ctx.drawImage(image,0,0,96,106)
+ }
+ const pixels=image||new ImageData(1,1)
+ if(gl){
+   gl.activeTexture(gl.TEXTURE5)
+   if(!roughTexture)roughTexture=texture()
+   gl.bindTexture(gl.TEXTURE_2D,roughTexture)
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+   gl.generateMipmap(gl.TEXTURE_2D)
+   gl.activeTexture(gl.TEXTURE0)
+   dirty=true
+ }
+ if(viewerReady){
+   const bitmap=await createImageBitmap(pixels)
+   if(version!==mapRevision){bitmap.close();return}
+   original.contentWindow.postMessage({type:'pack-roughness',bitmap},'*',[bitmap])
+ }
+}
+mapChoice.onchange=()=>{$('#mapError').textContent='';applyMap()}
+$('#loadMap').onclick=()=>mapFile.click()
+mapFile.onchange=async()=>{
+ const file=mapFile.files[0]
+ if(!file)return
+ mapFile.value=''
+ const url=URL.createObjectURL(file)
+ try{
+   const img=new Image()
+   img.src=url
+   await img.decode()
+   if(Math.max(img.width,img.height)>4096)throw Error('The map must be 4096 px or less on each side.')
+   if(maps.local)URL.revokeObjectURL(maps.local.src)
+   maps.local=img
+   let option=mapChoice.querySelector('[value=local]')
+   if(!option){option=new Option('','local');mapChoice.add(option)}
+   option.textContent=file.name
+   mapChoice.value='local'
+   mapChoice.onchange()
+ }catch(err){
+   URL.revokeObjectURL(url)
+   $('#mapError').textContent=err instanceof DOMException?'Choose a PNG, JPEG or WebP image.':err.message
+ }
+}
+async function updateSky(){
+ if(!viewerReady||!resources)return
+ const ticket=++skyTicket
+ const {mode,orbitPalette}=skySettings(skyMode)
+ const image=mode===1?await createImageBitmap(resources[4]):mode>2?await createImageBitmap(proofs[skyMode]):null
+ if(ticket!==skyTicket){image?.close();return}
+ original.contentWindow.postMessage({type:'pack-sky',mode,orbitPalette,image,spectrumPower:spectrumPower()},'*',image?[image]:[])
+}
+function selectSky(n){
+ skyMode=n
+ document.body.classList.toggle('spectrum',n===spectrumIndex)
+ document.body.classList.toggle('optics',n>=firstLens)
+ $('#skyName').textContent=backgrounds[n]
+ trigger.setAttribute('aria-label','Background — '+backgrounds[n])
+ $('#chip').getContext('2d').drawImage(proofs[n],0,0,64,64)
+ proofs.forEach((p,k)=>p.parentElement.setAttribute('aria-pressed',String(n===k)))
+ dirty=true
+ updateSky()
+}
+for(const [group,begin,end] of [['Original',0,1],['Pokémon',1,11],['Pack.com',11,17]]){
+ const opt=document.createElement('optgroup')
+ opt.label=group
+ for(let n=begin;n<end;n++)opt.append(new Option(names[n],String(n)))
+ picker.append(opt)
+}
+picker.value='1'
+function reverseLabel(index,full){
+ const cvs=document.createElement('canvas')
+ cvs.width=full?600:960;cvs.height=full?840:288
+ const ctx=cvs.getContext('2d'),w=cvs.width,h=cvs.height
+ ctx.fillStyle='#101728';ctx.fillRect(0,0,w,h)
+ ctx.textAlign='center'
+ if(full){
+   ctx.strokeStyle='#b7c1d4';ctx.lineWidth=3;ctx.strokeRect(22,22,w-44,h-44)
+   ctx.fillStyle='#fff';ctx.font='900 82px Arial';ctx.fillText('PACK',w/2,h/2+19)
+ }else{
+   ctx.fillStyle='#e3ebf2';ctx.fillRect(22,22,w-44,h-44)
+   ctx.fillStyle='#14263a';ctx.font='900 72px Arial';ctx.fillText('PACK',164,168)
+   ctx.textAlign='right';ctx.font='bold 43px Arial';ctx.fillText(names[index].toUpperCase(),893,132,580)
+   ctx.font='29px monospace';ctx.fillText('COLLECTION   /   '+String(index<=10?index:index-10).padStart(2,'0'),893,190)
+ }
+ return cvs
+}
+async function insertCard(index){
+ picker.value=String(index)
+ if(!viewerReady||!resources)return
+ const ticket=++serial
+ const n=index-1,pack=n>=10,j=n-10
+ const layers=index?await Promise.all([
+   pack?createImageBitmap(resources[0],j%3*512,Math.floor(j/3)*736,512,736)
+       :createImageBitmap(resources[1],n%5*768+16,Math.floor(n/5)*1056+14,736,1028),
+   createImageBitmap(resources[3],n%4*960,Math.floor(n/4)*288,960,288),
+   createImageBitmap(reverseLabel(index,false)),pack?createImageBitmap(reverseLabel(index,true)):null
+ ]):[]
+ if(ticket!==serial){layers.forEach(b=>b?.close());return}
+ const [art,label,rear,back]=layers
+ original.contentWindow.postMessage({type:'pack-insert',index,name:names[index],art,label,rear,back},'*',layers.filter(Boolean))
+}
+function initPicker(){
+ if(!resources)return
+ sendLighting()
+ applyMap()
+ updateWear()
+ updateLens()
+ selectSky(skyMode)
+ if(!viewerReady)return
+ picker.disabled=false
+ insertCard(+picker.value)
+}
+picker.onchange=()=>insertCard(+picker.value)
+$('#previous').onclick=()=>insertCard((+picker.value+names.length-1)%names.length)
+$('#next').onclick=()=>insertCard((+picker.value+1)%names.length)
+const lampToggle=$('#lampToggle'),lampPanel=$('#lampPanel'),lampPad=$('#lampPad')
+let daylight=true
+function useDaylight(on){
+ daylight=on
+ $('#classicLight').setAttribute('aria-pressed',String(!on))
+ $('#dayLight').setAttribute('aria-pressed',String(on))
+ dirty=true
+}
+$('#classicLight').onclick=()=>useDaylight(false)
+$('#dayLight').onclick=()=>useDaylight(true)
+const powerControl=$('#power'),coneControl=$('#cone'),distanceControl=$('#distance')
+const edgePower=$('#edgePower')
+let lampDefault=lightSettings[0]
+const lampPoint={x:lampDefault.x,y:lampDefault.y}
+function openLamp(open){
+ if(open){openLens(false);toggleGallery(false)}
+ lampPanel.hidden=!open
+ lampToggle.setAttribute('aria-expanded',String(open))
+}
+lampToggle.onclick=()=>openLamp(lampPanel.hidden)
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#lampPanel,#lampToggle'))openLamp(false)})
+window.addEventListener('blur',()=>openLamp(false))
+document.addEventListener('keydown',e=>{
+ if(!lampPanel.hidden&&e.key==='Escape'){openLamp(false);lampToggle.focus()}
+})
+function sendLighting(){
+ dirty=true
+ displayValues(powerControl,coneControl,distanceControl,edgePower)
+ lampPad.style.setProperty('--x',lampPoint.x+'%')
+ lampPad.style.setProperty('--y',lampPoint.y+'%')
+ lampPad.style.setProperty('--size',(8+coneControl.valueAsNumber*.52)+'%')
+ if(viewerReady&&single)original.contentWindow.postMessage({
+   type:'pack-lighting',top:sceneIndex===2,
+   x:(lampPoint.x-50)*.26,y:(50-lampPoint.y)*.18,
+   power:2.1*(powerControl.valueAsNumber/100)**2,
+   radius:1.6+coneControl.valueAsNumber*.13,
+   distance:5+distanceControl.valueAsNumber*.10
+ },'*')
+}
+function positionLamp(x,y){
+ lampPoint.x=Math.min(96,Math.max(4,x))
+ lampPoint.y=Math.min(94,Math.max(6,y))
+ sendLighting()
+}
+function dragLamp(e){
+ const rect=lampPad.getBoundingClientRect()
+ positionLamp(100*(e.clientX-rect.left)/rect.width,100*(e.clientY-rect.top)/rect.height)
+}
+lampPad.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return
+ lampPad.setPointerCapture(e.pointerId)
+ dragLamp(e)
+}
+lampPad.onpointermove=e=>{if(lampPad.hasPointerCapture(e.pointerId))dragLamp(e)}
+lampPad.onkeydown=e=>{
+ const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
+ if(!dir)return
+ e.preventDefault()
+ const step=e.shiftKey?5:1
+ positionLamp(lampPoint.x+step*dir[0],lampPoint.y+step*dir[1])
+}
+edgePower.oninput=powerControl.oninput=coneControl.oninput=distanceControl.oninput=sendLighting
+$('#lampReset').onclick=()=>{
+ if(sceneIndex>=4)edgePower.value=edgePower.defaultValue
+ ;[powerControl,coneControl,distanceControl].forEach((slider,j)=>slider.value=lampDefault.values[j])
+ positionLamp(lampDefault.x,lampDefault.y)
+}
+function selectScene(i){
+ const detail=i===3,grip=i>=4
+ const old=viewIndex(sceneIndex),next=viewIndex(i)
+ if(old!==next){
+   Object.assign(views[old],{time,yaw,pitch,mag,sky:skyMode,print:printChoice,card:heldPrint.value,edge:edgePower.value,perspective:perspective.value,lamp:{...lampPoint,values:[powerControl,coneControl,distanceControl].map(el=>el.valueAsNumber)}})
+   const view=views[next]
+   time=view.time;yaw=view.yaw;mag=view.mag
+   pitch=view.pitch??0
+   heldPrint.value=view.card??'8'
+   edgePower.value=view.edge??edgePower.defaultValue
+   perspective.value=view.perspective??perspective.defaultValue
+   updatePerspective()
+   printChoice=view.print
+   lampDefault=lightSettings[next]
+   const light=view.lamp||lampDefault
+   lampPoint.x=light.x;lampPoint.y=light.y
+   ;[powerControl,coneControl,distanceControl].forEach((slider,j)=>slider.value=light.values[j])
+   selectSky(view.sky)
+ }
+ sceneIndex=i
+ stickers.changeScene()
+ openLamp(false)
+ single=i===1||i===2
+ document.body.classList.toggle('overhead',i!==1)
+ document.body.classList.toggle('fan',i===0)
+ document.body.classList.toggle('grip',grip)
+ document.body.classList.toggle('stack',i===5)
+ document.body.classList.toggle('metal',i===6||i===7)
+ document.body.classList.toggle('booster',i===7)
+ setFrame(i===7?packStyle:caseStyle)
+ wear.title=i===7?'Foil wear':i===6?'Plastic wear':'Slab wear'
+ $('label[for=wear]').textContent=i===7?'Foil':i===6?'Plastic':'Wear'
+ wear.setAttribute('aria-label',wear.title)
+ glints.setAttribute('aria-label',i===7?'Foil highlights':i===6?'Metal and plastic highlights':'Plastic highlights')
+ prismControl.title=i===7?'Spectral reflections on the foil':'Rainbow highlights along the slab edges'
+ $('#stickerToggle').title=i===7?'Decorate the pack':'Decorate the card'
+ heldPrint.setAttribute('aria-label',i===6?'Card in metal case':i===5?'Card in stack':'Card in hand')
+ document.body.classList.toggle('detail',detail)
+ toggleGallery(false)
+ openLens(false)
+ document.body.classList.toggle('single',single)
+ scenes.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)))
+ original.hidden=!single
+ if(single){
+  document.title=names[+picker.value]+' — Pack.com'
+  if(!original.hasAttribute('srcdoc')&&!original.hasAttribute('src')){
+   const source='__CHARIZARD__'
+   if(source.startsWith('./'))original.src=source
+   else original.srcdoc=new TextDecoder().decode(Uint8Array.from(atob(source),ch=>ch.charCodeAt(0)))
+  }
+   sendLighting()
+   original.contentWindow.focus()
+ }else{
+  sendLighting()
+  selectSet(printChoice)
+  prev=0;dirty=true;show()
+ }
+}
+original.onload=()=>{if(single)original.contentWindow.focus()}
+const uhd=$('#uhd')
+let use4K=false
+function setQuality(on){
+ use4K=on
+ uhd.setAttribute('aria-pressed',String(on))
+ if(viewerReady)original.contentWindow.postMessage({type:'pack-quality',on},'*')
+}
+uhd.onclick=()=>{setQuality(!use4K);show()}
+window.addEventListener('message',e=>{
+ if(e.source!==original.contentWindow)return
+ if(e.data?.type==='pack-png'){
+   const {blob,name,high,transparent}=e.data
+   if(blob instanceof Blob&&blob.type==='image/png')downloadPNG(blob,name+(high?'-4K':'')+(transparent?'-transparent':'')+'.png')
+   return
+ }
+ if(e.data?.type==='pack-quality')setQuality(!!e.data.on)
+ if(single&&e.data?.type==='scene-key'&&[0,1,2,3,4,5,6,7].includes(e.data.index))selectScene(e.data.index)
+ if(e.data?.type==='pack-ready'){viewerReady=true;setQuality(use4K);initPicker();stickers.syncViewer()}
+ if(e.data?.type==='pack-visible'){
+   original.title=names[e.data.index]
+   if(single)dirty=true
+   if(single)document.title=original.title+' — Pack.com'
+ }
+})
+scenes.forEach((button,i)=>button.onclick=()=>{button.blur();selectScene(i)})
+let selected=1,printChoice=1
+function selectSet(i){
+ printChoice=i
+ selected=i===2?1:i
+ choices.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)))
+ if(!single)document.title=scenes[sceneIndex].textContent+' — '+sets[selected].name
+ c.setAttribute('aria-label',sceneIndex===4?'Card in hand. Drag to rotate, Shift-drag to move the light, scroll to zoom or press S to save.':'Card set · '+sets[selected].name+'. Drag to rotate, press Space to pause or R to reset.')
+ if(sceneIndex===7)c.setAttribute('aria-label','Pokémon booster pack. Drag to rotate, Shift-drag to move the light, scroll to zoom or press S to save.')
+ dirty=true
+}
+const sources=__SOURCES__;
+const gl=c.getContext('webgl2',{alpha:true,premultipliedAlpha:false,antialias:false,preserveDrawingBuffer:true})
+let time=0,yaw=0,pitch=0,mag=1,play=!matchMedia('(prefers-reduced-motion: reduce)').matches,drag,dirty=true,timeout,prev=0
+__STICKERS__
+function compile(v,f){
+ const p=gl.createProgram()
+ for(const name of [v,f]){
+  const s=gl.createShader(name===v?gl.VERTEX_SHADER:gl.FRAGMENT_SHADER)
+  gl.shaderSource(s,'#version 300 es\nprecision highp float;\nprecision highp int;\n'+sources[name])
+  gl.compileShader(s)
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
+  gl.attachShader(p,s)
+ }
+ gl.linkProgram(p)
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
+ if(f==='card.frag'){
+  gl.useProgram(p)
+  gl.uniform1i(gl.getUniformLocation(p,'labels'),2)
+  gl.uniform1i(gl.getUniformLocation(p,'roughMap'),5)
+  gl.uniform1i(gl.getUniformLocation(p,'shadowMap'),6)
+  gl.uniform1i(gl.getUniformLocation(p,'decalAtlas'),7)
+  gl.uniform1i(gl.getUniformLocation(p,'packBack'),8)
+ }
+ if(f==='finish.frag'){
+  gl.useProgram(p)
+  gl.uniform1i(gl.getUniformLocation(p,'haloMap'),4)
+ }
+ let cache={}
+ return (args,tex,model=holder)=>{
+  gl.useProgram(p)
+  for(const [key,x] of Object.entries(args)){
+    const loc=cache[key]??=gl.getUniformLocation(p,key)
+    if(Array.isArray(x)||x instanceof Float32Array)gl.uniform3fv(loc,x)
+    else gl.uniform1f(loc,x)
+  }
+  gl.bindTexture(gl.TEXTURE_2D,tex)
+  if(v==='card.vert'){
+    gl.bindVertexArray(model.vao)
+    gl.drawElements(gl.TRIANGLES,model.count,model.type,0)
+    gl.bindVertexArray(null)
+  }else gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+ }
+}
+function texture(){
+ let t=gl.createTexture()
+ gl.bindTexture(gl.TEXTURE_2D,t)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+ for(let x of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,x,gl.CLAMP_TO_EDGE)
+ return t
+}
+__HAND__
+__MERCURY__
+__BOOSTER__
+let holder
+function createModel([vertices,indices]){
+ const holderVAO=gl.createVertexArray()
+ gl.bindVertexArray(holderVAO)
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+ gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW)
+ for(const [slot,size,offset] of [[0,3,0],[1,3,12],[2,2,24],[3,1,32]]){
+   gl.enableVertexAttribArray(slot)
+   gl.vertexAttribPointer(slot,size,gl.FLOAT,false,36,offset)
+ }
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+ gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
+ gl.bindVertexArray(null)
+ const wide=indices instanceof Uint32Array
+ return {vao:holderVAO,count:indices.byteLength/(wide?4:2),type:wide?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,mesh:[vertices,indices]}
+}
+function start(images){
+ $('#message').textContent=''
+ if(!gl)throw Error('This viewer requires WebGL 2.')
+ const raw=__HOLDER__.map(data=>Uint8Array.from(atob(data),ch=>ch.charCodeAt(0)))
+ const slab=[new Float32Array(raw[0].buffer),new Uint16Array(raw[1].buffer)]
+ holder=createModel(slab)
+ const hand=createModel(handGeometry())
+ const chromeCases=[],packCases=[]
+ // Warm the alternate meshes off the render thread. Local files can fall
+ // back to synchronous creation when a browser restricts blob workers.
+ function prepareCases(){
+   if(!window.Worker)return
+   const source=[loopPaths,branchPaths,wavePaths,mercuryGeometry].join('\n')+'\nonmessage=({data})=>{for(const id of data){const mesh=mercuryGeometry(id);postMessage({id,mesh},mesh.map(a=>a.buffer))}close()}'
+   const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}))
+   try{
+     const worker=new Worker(url)
+     worker.onmessage=({data:{id,mesh}})=>{if(!chromeCases[id])chromeCases[id]=createModel(mesh)}
+     worker.postMessage(Array.from(metalButtons.keys()).filter(i=>i!==metalStyle))
+   }catch(error){console.warn(error)}
+   finally{URL.revokeObjectURL(url)}
+ }
+ const drawBlur=compile('full.vert','blur.frag'),drawCard=compile('card.vert','card.frag')
+ const drawSky=compile('full.vert','sky.frag')
+ const drawPick=compile('card.vert','pick.frag')
+ const pickTarget=gl.createFramebuffer(),pickPixel=new Uint8Array(4),pickLayers=[]
+ gl.bindFramebuffer(gl.FRAMEBUFFER,pickTarget)
+ for(const [attachment,format] of [[gl.COLOR_ATTACHMENT0,gl.RGBA8],[gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24]]){
+   gl.bindRenderbuffer(gl.RENDERBUFFER,gl.createRenderbuffer())
+   gl.renderbufferStorage(gl.RENDERBUFFER,format,1,1)
+   gl.framebufferRenderbuffer(gl.FRAMEBUFFER,attachment,gl.RENDERBUFFER,gl.getParameter(gl.RENDERBUFFER_BINDING))
+ }
+ // Reuse the exact perspective and draw order of the last frame, at one pixel.
+ stickers.pick=(x,y)=>{
+   if(x<0||y<0||x>=1||y>=1)return null
+   gl.bindFramebuffer(gl.FRAMEBUFFER,pickTarget)
+   gl.viewport(-Math.floor(x*c.width),-Math.floor((1-y)*c.height),c.width,c.height)
+   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+   gl.disable(gl.BLEND)
+   for(const {args,support,model} of pickLayers){
+     if(args.held){gl.enable(gl.DEPTH_TEST);if(support)drawPick(args,null,support)}
+     drawPick(args,null,model)
+   }
+   gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pickPixel)
+   gl.disable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+   gl.viewport(0,0,c.width,c.height)
+   const [a,b,d,slot]=pickPixel
+   return slot?{x:(16*a+(d>>4))/4095,y:(16*b+(d&15))/4095,slot:slot-1}:null
+ }
+ const drawShadow=compile('card.vert','shadow.frag')
+ const drawHighlights=compile('full.vert','highlights.frag')
+ const drawDiffuse=compile('full.vert','diffuse.frag')
+ const drawFinish=compile('full.vert','finish.frag')
+ let horizon,packet,wrapper
+ const backs=[]
+ const ext=gl.getExtension('EXT_texture_filter_anisotropic')
+ images.forEach((img,i)=>{
+   if(!img)return
+   gl.activeTexture(i===5?gl.TEXTURE0:gl.TEXTURE0+Math.max(0,i-1))
+   const tex=texture()
+   if(i<2)sets[i].atlas=tex
+   if(i===4)horizon=tex
+   if(i===5)wrapper=tex
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,images[i])
+   gl.generateMipmap(gl.TEXTURE_2D)
+   if(ext)gl.texParameterf(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+ })
+ const shadowFB=gl.createFramebuffer(),shadowSize=1536
+ gl.activeTexture(gl.TEXTURE6)
+ const shadow=texture()
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,shadowSize,shadowSize,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFB)
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shadow,0)
+ gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ gl.activeTexture(gl.TEXTURE0)
+ // Render the actual shaders at thumbnail size before using the canvas for
+ // the fan. These proofs double as low-resolution acrylic environment maps.
+ c.width=c.height=proofs[0].width
+ gl.viewport(0,0,c.width,c.height)
+ proofs.forEach((proof,n)=>{
+   if(!n){gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT)}
+   else {
+     const {studioMode,orbitPalette}=skySettings(n)
+     drawSky({aspect:n>=firstLens?1.55:1,studioMode,orbitPalette,spectrumPower:1,lensGain:1,prismTilt:[0,0,0]},horizon)
+   }
+   proof.getContext('2d').drawImage(c,0,0)
+ })
+ resources=images;initPicker()
+ const fb=gl.createFramebuffer(),layer=texture()
+ // Resolve the thin raised lips before applying depth of field to each layer.
+ const samples=Math.max(0,...gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA8,gl.SAMPLES).filter(n=>n<=4))
+ const modelFB=samples?gl.createFramebuffer():fb
+ const colorBuffer=samples?gl.createRenderbuffer():null
+ const depthBuffer=gl.createRenderbuffer()
+ const floatBloom=gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float')
+ function makeTarget(divisor,mips=false){
+   const buffer=gl.createFramebuffer(),tex=texture()
+   if(!mips)gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+   return {tex,resize(){
+     this.width=Math.ceil(c.width/divisor);this.height=Math.ceil(c.height/divisor)
+     gl.bindTexture(gl.TEXTURE_2D,tex)
+     const useFloat=divisor>1 && floatBloom
+     gl.texImage2D(gl.TEXTURE_2D,0,useFloat?gl.RGBA16F:gl.RGBA8,this.width,this.height,0,gl.RGBA,useFloat?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null)
+     gl.bindFramebuffer(gl.FRAMEBUFFER,buffer)
+     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0)
+   },bind(){
+     gl.bindFramebuffer(gl.FRAMEBUFFER,buffer)
+     gl.viewport(0,0,this.width,this.height)
+   }}
+ }
+ const picture=makeTarget(1),highlights=makeTarget(2,true),halo=makeTarget(4)
+ function applyLens(cutout,phase){
+   gl.disable(gl.BLEND)
+   const bloomStrength=bloom.valueAsNumber/100*(sceneIndex>=6 ? .36 : sceneIndex===0&&daylight ? .32 : 1)
+   const vignetteStrength=vignette.valueAsNumber/100*(skyMode===studioIndex ? .25 : 1)
+   if(bloomStrength>0){
+     highlights.bind()
+     drawHighlights({},picture.tex)
+     halo.bind()
+     gl.bindTexture(gl.TEXTURE_2D,highlights.tex)
+     gl.generateMipmap(gl.TEXTURE_2D)
+     drawDiffuse({bloomRadius:bloomRadius.valueAsNumber/100},highlights.tex)
+   }
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+   gl.viewport(0,0,c.width,c.height)
+   gl.activeTexture(gl.TEXTURE4)
+   gl.bindTexture(gl.TEXTURE_2D,halo.tex)
+   gl.activeTexture(gl.TEXTURE0)
+   drawFinish({bloomStrength,vignetteStrength,cutout,studioMode:skySettings(skyMode).studioMode,
+     frontGain:frontGlow.valueAsNumber/55,prismTilt:[yaw+.21*Math.sin(phase),pitch+.12*Math.cos(phase),0]},picture.tex)
+ }
+ gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
+ function resize(){
+   const w=innerWidth,h=innerHeight,s=Math.min(1.65,devicePixelRatio,Math.sqrt(2600000/(w*h)))
+   c.style.width=w+'px';c.style.height=h+'px'
+   sizeBuffers(Math.max(8,Math.round(w*s)),Math.max(8,Math.round(h*s)))
+ }
+ function sizeBuffers(width,height){
+   c.width=width;c.height=height
+   gl.activeTexture(gl.TEXTURE0)
+   gl.viewport(0,0,c.width,c.height)
+   gl.bindTexture(gl.TEXTURE_2D,layer)
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,c.width,c.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
+   gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,layer,0)
+   if(samples){
+     gl.bindFramebuffer(gl.FRAMEBUFFER,modelFB)
+     gl.bindRenderbuffer(gl.RENDERBUFFER,colorBuffer)
+     gl.renderbufferStorageMultisample(gl.RENDERBUFFER,samples,gl.RGBA8,c.width,c.height)
+     gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,colorBuffer)
+   }
+   gl.bindRenderbuffer(gl.RENDERBUFFER,depthBuffer)
+   gl.renderbufferStorageMultisample(gl.RENDERBUFFER,samples,gl.DEPTH_COMPONENT24,c.width,c.height)
+   gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depthBuffer)
+   for(const target of [picture,highlights,halo])target.resize()
+   dirty=true
+ }
+ // Back to front. The corner signs select the point pinned to the composition.
+ const closeCards=[
+   {anchor:[.264,.423,.49],corner:[-1,-1,.89],angles:[.22,.53,.88],art:[5,5],crop:[.12,.07,.49],focus:1.25,depth:2.3},
+   {anchor:[.126,.466,0],corner:[-1,1,1.16],art:[2,1],crop:[.46,.22,.36],focus:.68,depth:1.65},
+   {anchor:[.651,.541,.62],corner:[-1,1,.97],angles:[-.11,.57,-1.0],art:[0,8],crop:[.33,.185,.52],focus:.1,depth:.65}
+ ]
+ // Solve the short edge from the far corner to the projecting tip.
+ // Match the vanishing point of the two long edges in screen space.
+ function leftProjection(aspect){
+   const ratio=Math.max(.55,Math.min(2.3,aspect))
+   const x=.124,y=.344/ratio,roll=.024,tilt=1.06+.18*(1.78-ratio)
+   const bank=Math.atan(Math.tan(Math.atan2(x,y)-roll)/Math.sin(tilt))
+   const slope=.34*ratio/1.78
+   const baseFocal=(x+slope*y)*Math.tan(tilt)/(Math.cos(roll)-slope*Math.sin(roll))
+   const tipHeight=2.04*(Math.cos(roll)*Math.cos(bank)-Math.sin(roll)*Math.sin(tilt)*Math.sin(bank))
+   const tipDepth=2.04*Math.cos(tilt)*Math.sin(bank)
+   const depth=Math.max(3.19,tipDepth+baseFocal*tipHeight/y)
+   const focal=(depth-tipDepth)*y/tipHeight
+   return {angles:[roll,-tilt,-bank],lensDistance:depth,
+     anchor:[.126,.466,2*focal/depth*aspect/Math.min(aspect,1.83)]}
+ }
+ function render(cutout=0){
+   const set=sets[selected]
+   const closeUp=Number(sceneIndex===3)
+   const stacked=Number(sceneIndex===5)
+   const cameraPerspective=stacked?Math.pow(3,(perspective.valueAsNumber-50)/50):1+(perspective.valueAsNumber-50)*.0048
+   const spot=[lampPoint.x/100,1-lampPoint.y/100,.14+coneControl.valueAsNumber*.011]
+   const frameSize=[c.width,c.height,(powerControl.valueAsNumber/75)**2*90/((5+distanceControl.valueAsNumber*.1)**2+9)]
+   const aspect=c.width/c.height,phase=time*Math.PI*2,dist=set.count*time+.092*Math.sin(phase*3),base=Math.floor(dist)
+   const booster=Number(sceneIndex===7),silverFoil=Number(packPrint.value)
+   const metal=Number(sceneIndex===6||booster)
+   const held=Number(sceneIndex===4||metal)
+   if(booster){
+     packet??=createModel(boosterGeometry())
+     gl.activeTexture(gl.TEXTURE8)
+     if(!backs[silverFoil]){
+       backs[silverFoil]=texture()
+       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,boosterReverse(silverFoil))
+       gl.generateMipmap(gl.TEXTURE_2D)
+     }else gl.bindTexture(gl.TEXTURE_2D,backs[silverFoil])
+     gl.activeTexture(gl.TEXTURE0)
+   }
+   const model=booster?packet:holder,printTexture=booster?wrapper:set.atlas
+   const frames=booster?packCases:chromeCases
+   if(metal&&metalStyle>=0&&!frames[metalStyle]){
+     if(!booster&&!chromeCases.length)prepareCases()
+     frames[metalStyle]=createModel(mercuryGeometry(metalStyle,booster))
+   }
+   const support=metal?frames[metalStyle]:hand
+   picture.bind()
+   if(cutout)gl.clearColor(0,0,0,0)
+   else gl.clearColor(.001,.002,.004,1)
+   gl.clear(gl.COLOR_BUFFER_BIT)
+   if(skyMode&&!cutout){
+     gl.disable(gl.BLEND)
+     const {studioMode,orbitPalette}=skySettings(skyMode)
+     drawSky({aspect,studioMode,orbitPalette,spectrumPower:spectrumPower(),lensGain:lensGlow.valueAsNumber/70,prismTilt:[yaw+.21*Math.sin(phase),.12*Math.cos(phase),0]},horizon)
+   }
+   gl.clearColor(0,0,0,0)
+   const fan=Number(sceneIndex===0)
+   const sun=Number(fan&&daylight)
+   gl.bindTexture(gl.TEXTURE_2D,layer)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,fan?0:5)
+   const layers=stacked?7:held?1:closeUp?closeCards.length:17
+   pickLayers.length=0
+   stickers.bindAtlas()
+   for(let layerIndex=0;layerIndex<layers;layerIndex++){
+     const j=stacked?layers-1-layerIndex:closeUp||held?layerIndex:layerIndex-8
+     const card=closeUp?closeCards[j]:null
+     const idx=stacked?j:held?0:card?card.focus:j+dist-base
+     if(Math.abs(idx)>8.15)continue
+     gl.enable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,modelFB);gl.clear(gl.COLOR_BUFFER_BIT)
+     const pose=card?{anchor:card.anchor,corner:card.corner,angles:card.angles?.slice(),lensDistance:0,anchorDepth:card.depth,cameraPerspective,spot,frameSize,artWindow:printChoice===2?card.crop:[0,0,1]}:{}
+     if(card){
+       const narrow=Math.max(0,Math.min(1.8,1.78-aspect))
+       if(j===1)Object.assign(pose,leftProjection(aspect))
+       if(j===2)pose.angles[2]+=.38*narrow
+       if(aspect<1.05&&j!==1){
+         const portrait=1.05-aspect
+         pose.anchor=[card.anchor[0],card.anchor[1]+(j===0?-.13:.11)*portrait,card.anchor[2]*(1+.48*portrait)]
+       }
+     }
+     pose.sun=sun
+     pose.metal=metal
+     pose.booster=booster
+     pose.silverFoil=silverFoil
+     if(metal)pose.metalScratches=metalScratches.valueAsNumber/100
+     if(held||stacked||sun){
+       const light=[(spot[0]-.5)*(sun?9:32),(spot[1]-.5)*(sun?12:28),5+distanceControl.valueAsNumber*.1]
+       const length=Math.hypot(...light)
+       Object.assign(pose,{spot,frameSize,pitch,cameraPerspective,edgeLevel:edgePower.valueAsNumber/100,keyDirection:light.map(v=>v/length)})
+     }
+     const args={idx,phase,aspect,yaw,mag,closeUp,held,stacked,...pose,spectrumPower:spectrumPower(),wearLevel:wear.valueAsNumber/100,glintLevel:glints.valueAsNumber/100,prismLevel:prismControl.valueAsNumber/100,sparkleLevel:sparkles.valueAsNumber/100,isPack:selected===0?1:0,tile:held||stacked?+heldPrint.value%10:card?card.art[selected]:set.tile(j,base)}
+     if(held||((stacked||sun)&&layerIndex===0)){
+       gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND)
+       gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFB);gl.viewport(0,0,shadowSize,shadowSize)
+       gl.clear(gl.DEPTH_BUFFER_BIT)
+       const lightArgs={...args,lightPass:1}
+       if(sun){
+         for(let n=-8;n<=8;n++)drawShadow({...lightArgs,idx:n+dist-base},null)
+       }else if(stacked){
+         for(let n=0;n<layers;n++)drawShadow({...lightArgs,idx:n},null)
+       }else{
+         if(support)drawShadow(lightArgs,null,support)
+         drawShadow(lightArgs,null,model)
+       }
+       gl.bindFramebuffer(gl.FRAMEBUFFER,modelFB);gl.viewport(0,0,c.width,c.height)
+       if(held){
+         gl.clear(gl.DEPTH_BUFFER_BIT)
+         if(support)drawCard(args,printTexture,support)
+         if(!booster)gl.depthMask(false)
+       }else gl.disable(gl.DEPTH_TEST)
+       gl.enable(gl.BLEND)
+     }
+     const slot=fan?args.tile:held?0:j
+     pickLayers.push({args:{...args,cardSlot:slot},support,model})
+     Object.assign(args,stickers.uniforms(slot))
+     drawCard(args,printTexture,model)
+     if(held){gl.depthMask(true);gl.disable(gl.DEPTH_TEST)}
+     if(samples){
+       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fb)
+       gl.blitFramebuffer(0,0,c.width,c.height,0,0,c.width,c.height,gl.COLOR_BUFFER_BIT,gl.NEAREST)
+     }
+     picture.bind();gl.bindTexture(gl.TEXTURE_2D,layer)
+     if(!fan)gl.generateMipmap(gl.TEXTURE_2D)
+     gl.enable(gl.BLEND);drawBlur({idx:stacked?idx*.51:idx,aspect,closeUp,fan,sun,metal},layer)
+   }
+   applyLens(cutout,phase)
+   seek.value=time*7000
+ }
+ function frame(now){
+   if(single){
+     prev=0
+     dirty=false;requestAnimationFrame(frame);return
+   }
+   if(prev&&play&&!drag&&!document.hidden&&!stickers.open)time=(time+Math.min(now-prev,80)/7000)%1
+   prev=now
+   if((play&&!stickers.open)||dirty)render()
+   dirty=false;requestAnimationFrame(frame)
+ }
+ const transparentButton=$('#saveAlpha'),saveButton=$('#save')
+ function busy(value){uhd.disabled=saveButton.disabled=transparentButton.disabled=value}
+ function capture(transparent){
+   if(single||saveButton.disabled)return
+   const high=use4K
+   const name=frameName()+(high?'-4K':'')+(transparent?'-transparent':'')+'.png'
+   const width=c.width,height=c.height
+   busy(true)
+   $('#message').textContent=''
+   try{
+     if(high){
+       const factor=3840/Math.max(innerWidth,innerHeight)
+       const w=Math.max(1,Math.round(innerWidth*factor)),h=Math.max(1,Math.round(innerHeight*factor))
+       sizeBuffers(w,h)
+       if(gl.drawingBufferWidth!==w||gl.drawingBufferHeight!==h)throw Error('Not enough memory for 4K export.')
+       for(const buffer of [fb,modelFB]){
+         gl.bindFramebuffer(gl.FRAMEBUFFER,buffer)
+         if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Could not create the 4K render buffer.')
+       }
+     }
+     render(Number(transparent))
+     // toBlob snapshots the current frame before the preview buffers are restored.
+     c.toBlob(blob=>{
+       busy(false)
+       if(!blob){$('#message').textContent='Could not save the PNG.';return}
+       downloadPNG(blob,name)
+     },'image/png')
+   }catch(error){
+     busy(false)
+     $('#message').textContent=error.message
+   }finally{
+     if(high)sizeBuffers(width,height)
+     if(high||transparent){render();prev=0}
+   }
+ }
+ busy(false)
+ saveButton.onclick=()=>capture(false)
+ transparentButton.onclick=()=>capture(true)
+ resize();addEventListener('resize',resize);requestAnimationFrame(frame)
+ show()
+}
+function show(){ui.classList.add('show');clearTimeout(timeout);timeout=setTimeout(()=>ui.classList.remove('show'),1800)}
+function state(){ $('#icon').setAttribute('d',play?'M5 3h3v14H5z M12 3h3v14h-3z':'M5 2L18 10 5 18Z');dirty=true }
+function toggle(){play=!play;state();show()}
+function updatePerspective(){displayValues(perspective);dirty=true}
+function resetPerspective(){perspective.value=perspective.defaultValue;updatePerspective()}
+perspective.oninput=updatePerspective
+$('#perspectiveTools').ondblclick=resetPerspective
+function reset(){yaw=0;mag=1;time=0;pitch=0;if(sceneIndex===3||sceneIndex===5)resetPerspective();dirty=true}
+function frameName(){
+ if(sceneIndex===7)return 'Booster-'+packPrint.selectedOptions[0].text+'-'+(packStyle<0?'Bare':metalButtons[packStyle].textContent)+'-'+Math.round(time*7000)
+ return (sceneIndex>=4?(sceneIndex===6?'Liquid-Metal-'+(metalStyle+1)+'-':sceneIndex===5?'Stack-':'Hand-')+heldPrint.selectedOptions[0].text:sets[selected].name)+'-'+Math.round(time*7000)
+}
+function downloadPNG(blob,name){
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(blob);link.download=name;link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+function save(){$('#save').click()}
+choices.forEach((button,i)=>button.onclick=e=>{selectSet(i);if(e.detail)button.blur()})
+$('#toggle').onclick=toggle;$('#reset').onclick=reset
+seek.oninput=()=>{play=false;time=Number(seek.value)/7000;state()}
+ui.addEventListener('pointerup',e=>e.target.closest('button')?.blur())
+c.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch,time,lamp:e.shiftKey,light:{...lampPoint}};c.setPointerCapture(e.pointerId);show()}
+c.onpointermove=e=>{show();if(!drag)return
+ if(sceneIndex===0&&daylight&&drag.lamp){
+   positionLamp(drag.light.x+(e.clientX-drag.x)*100/c.clientWidth,drag.light.y+(e.clientY-drag.y)*100/c.clientHeight)
+   return
+ }
+ if(sceneIndex>=4){
+   if(drag.lamp)positionLamp(drag.light.x+(e.clientX-drag.x)*100/c.clientWidth,drag.light.y+(e.clientY-drag.y)*100/c.clientHeight)
+   else{
+     yaw=sceneIndex===7?drag.yaw+(e.clientX-drag.x)*5/c.clientWidth:sceneIndex===6?Math.max(-1.76,Math.min(1.04,drag.yaw+(e.clientX-drag.x)*3/c.clientWidth)):Math.max(-1.37,Math.min(1.03,drag.yaw+(e.clientX-drag.x)*3/c.clientWidth))
+     pitch=Math.max(sceneIndex===5?-.32:-.68,Math.min(.68,drag.pitch+(e.clientY-drag.y)*2.4/c.clientHeight));dirty=true
+   }
+   return
+ }
+ yaw=Math.max(-.38,Math.min(.32,drag.yaw+(e.clientX-drag.x)/c.clientWidth))
+ time=(drag.time+(drag.y-e.clientY)/c.clientHeight*.63+10)%1;dirty=true}
+c.onlostpointercapture=()=>{drag=null}
+c.onwheel=e=>{e.preventDefault();mag=Math.min(2.35,Math.max(.67,mag*Math.exp(-e.deltaY*.001)));dirty=true}
+c.ondblclick=reset
+onkeydown=e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target===picker||e.target===heldPrint||e.target.closest('#surface input,#surface select,#stickerPanel'))return
+ if(/^[1-8]$/.test(e.key)){selectScene(Number(e.key)-1);return}
+ if(single)return
+ if(e.target.tagName==='BUTTON')return
+ if(e.code==='Space'){e.preventDefault();toggle()}
+ if(e.code==='KeyR')reset()
+ if(e.code==='KeyS'&&!e.repeat){if(e.shiftKey)$('#saveAlpha').click();else save()}}
+state();selectSet(selected);selectScene(location.hash==='#booster'?7:6)
+window.addEventListener('hashchange',()=>{if(location.hash==='#booster')selectScene(7)})
+async function loadAtlas(data){
+ const pic=new Image()
+ pic.src=data.startsWith('./')?data:'data:image/png;base64,'+data
+ await pic.decode()
+ return pic
+}
+Promise.all([loadAtlas('__PACK__'),loadAtlas('__ATLAS__'),null,loadAtlas('__LABELS__'),loadAtlas('__HORIZON__'),loadAtlas('__BOOSTER_PRINT__')])
+ .then(start).catch(e=>{$('#message').textContent=e.message})
+</script></html>

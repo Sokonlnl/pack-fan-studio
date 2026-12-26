@@ -1,0 +1,68 @@
+uniform sampler2D packBack;
+vec4 foilWrapper(vec3 E){
+ bool front=material<11.5;
+ vec2 uv=printUV;
+ vec2 f=uv*vec2(8.,13.4);
+ vec2 ed=min(uv,1.-uv);
+ float seal=1.-smoothstep(.029,.05,ed.y);
+ float end=1.-smoothstep(.035,.158,ed.y);
+ float edge=1.-smoothstep(.012,.152,ed.x);
+ float grain=wearNoise(f*162.)-.5;
+ vec2 ripple=vec2(wearNoise(f*vec2(9.,2.7)),wearNoise(f*vec2(3.,10.)))-.5;
+ vec3 m=normalize(faceNormal+vec3(ripple*(.023+.065*edge+.08*end)+vec2(grain,-grain)*.021,0.));
+ mat3 basis=mat3(U,V,N);
+ vec3 n=normalize(basis*m);
+ vec3 R=reflect(-E,n);
+ vec3 H=normalize(E+keyDirection);
+ float incidence=max(0.,dot(n,keyDirection));
+ float grazing=1.-clamp(dot(n,E),0.,1.);
+ float shade=visibility(n);
+ float power=keyIntensity(worldPoint);
+ float level=.205+power*(.20+.80*incidence)*(.36+.64*shade);
+ vec2 sr=R.xy-keyDirection.xy*.72+worldPoint.xy*.044;
+ float x=sr.x-.32*sr.y;
+ float y=sr.y+.22*sr.x;
+ float strip=bell(x+.58,.11)*(.54+.46*bell(y,.66))+.88*bell(x-.54,.067);
+ float key=bell(x-.02,.34)*bell(y-.02,.52);
+ float gradient=.08+.62*bell(x-.87,.49)+.22*bell(y-.46,.74)+.26*bell(x+.64,.27);
+ float rail=bell(y-.69,.123)+bell(y+.82,.178)+.82*bell(abs(sr.x)-1.08,.18);
+ float hot=pow(max(dot(H,n),0.),105.);
+ float gloss=glintLevel*(.55+frameSize.z*.42)*(.28+.72*shade);
+ float mirror=(.16+.31*end+.31*edge+.44*seal+.28*grazing);
+ vec3 spec=vec3(.90,.96,1.)*(strip*.61+rail*.63+key*.17+hot*.63)*gloss*mirror;
+ spec+=vec3(.66,.81,1.)*edgeLevel*(.18*edge+.16*end+.58*pow(grazing,3.))*(.25+.75*gradient);
+ vec2 us=vec2((clamp(uv.x,.002,.998)+silverFoil)*.5,uv.y);
+ vec3 printInk=texture(atlas,us).rgb;
+ vec3 reverseInk=texture(packBack,vec2(1.-uv.x,uv.y)).rgb;
+ float metalLight=.067+.39*pow(gradient,1.4)+.62*strip+.13*key+.47*rail+.27*hot;
+ metalLight*=.19+.61*level;
+ vec3 aluminum=vec3(.925,.955,1.)*metalLight;
+ aluminum+=vec3(.12,.085,.056)*bell(x+.57,.46)*bell(y+.31,.45)*frameSize.z;
+ vec3 base;
+ if(silverFoil>.5){
+   float dye=front?printInk.r:smoothstep(.27,.92,reverseInk.r);
+   base=mix(aluminum*(.43+.60*glintLevel),vec3(.99,.972,.966)*(.50+.32*level),dye);
+   spec*=.61-.46*dye;
+ }else{
+   vec3 dye=front?printInk:reverseInk;
+   dye=clamp((dye-.19)*1.135+.15,0.,1.);
+   dye=mix(vec3(dot(dye,vec3(.24,.64,.12))),dye,1.12);
+   base=dye*(.25+.52*level+.115*gradient)*(.67+.33*shade);
+   spec=spec*.68+dye*(strip*.10+.09*key)*gloss;
+ }
+ float lip=bell(ed.y-.026,.003)+bell(ed.y-.038,.0026);
+ base=mix(base,aluminum,.36*lip+.14*seal);
+ vec3 iridescent=prism(dot(sr,vec2(6.,-3.))+f.y*.86+4.*m.x);
+ spec+=iridescent*prismLevel*gloss*(.04*key+.14*seal+.11*edge)*(.18+strip+rail);
+ spec+=spectrumBounce(R,n)*glintLevel*.46;
+ float dust=texture(roughMap,uv).r*wearLevel;
+ vec3 sparkle=foilFlakes(uv,vec2(dot(H,U),dot(H,V)),175.,.20,0.);
+ spec+=vec3(.78,.89,1.)*dust*(.18+gloss)+sparkle*sparkleLevel*iridescent*.56;
+ vec3 rgb=(base+spec+grain*(.019+wearLevel*.044))*(1.-.16*seal);
+ float fin=bell(uv.x-.58,.012);
+ if(!front)rgb*=1.-.46*fin;
+ rgb=min(rgb,.86)+.14*(1.-exp(-max(rgb-.86,vec3(0.))*7.));
+ vec4 result=vec4(rgb,1.);
+ if(front && decalCount>0.)result=applyStickers(result,uv,vec2(dot(H,U),dot(H,V))+m.xy*.27,.39+.61*level,0.);
+ return result;
+}
